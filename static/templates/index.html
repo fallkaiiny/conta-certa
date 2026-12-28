@@ -1,0 +1,86 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ContaCerta | Controle financeiro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><span class="simbolo">C</span><span>Conta<span class="verde">Certa</span></span></div>
+    <span class="subtitulo">Seu dinheiro, sob controle.</span>
+  </header>
+  <main class="container">
+    <section class="boas-vindas">
+      <div><p class="eyebrow">VISÃO GERAL</p><h1>Olá!</h1><p class="muted">Acompanhe suas receitas e despesas.</p></div>
+      <div class="data-hoje">{{ hoje|data_br }}</div>
+    </section>
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensagem in mensagens %}
+        <div class="alerta {{ categoria }}">{{ mensagem }}</div>
+      {% endfor %}
+    {% endwith %}
+    <section class="resumo">
+      <article class="cartao saldo"><p>Saldo atual</p><h2>{{ saldo|brl }}</h2><span>Receitas menos despesas</span></article>
+      <article class="cartao"><p>Receitas</p><h2 class="texto-verde">{{ receitas|brl }}</h2><span>Entradas registradas</span></article>
+      <article class="cartao"><p>Despesas</p><h2 class="texto-vermelho">{{ despesas|brl }}</h2><span>Saídas registradas</span></article>
+    </section>
+    <section class="grade">
+      <article class="painel">
+        <p class="eyebrow">NOVO REGISTRO</p><h2>Adicionar lançamento</h2>
+        <form action="{{ url_for('adicionar') }}" method="post">
+          <label for="descricao">Descrição</label>
+          <input id="descricao" name="descricao" placeholder="Ex.: Mesada, lanche..." maxlength="100" required>
+          <div class="duas-colunas">
+            <div><label for="valor">Valor (R$)</label><input id="valor" name="valor" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
+            <div><label for="tipo">Tipo</label><select id="tipo" name="tipo"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          </div>
+          <label for="data">Data</label>
+          <input id="data" name="data" type="date" value="{{ hoje }}" required>
+          <button class="botao" type="submit">Adicionar lançamento</button>
+        </form>
+      </article>
+      <article class="painel grafico-painel">
+        <p class="eyebrow">DISTRIBUIÇÃO</p><h2>Receitas x despesas</h2>
+        {% if receitas or despesas %}
+          <div class="grafico"><canvas id="grafico"></canvas></div>
+        {% else %}
+          <div class="vazio-grafico">Adicione lançamentos para visualizar o gráfico.</div>
+        {% endif %}
+      </article>
+    </section>
+    <section class="painel historico">
+      <p class="eyebrow">MOVIMENTAÇÕES</p><h2>Últimos lançamentos</h2>
+      {% if lancamentos %}
+        <div class="tabela-wrap"><table>
+          <thead><tr><th>Descrição</th><th>Data</th><th>Tipo</th><th>Valor</th><th></th></tr></thead>
+          <tbody>{% for item in lancamentos %}
+            <tr>
+              <td class="descricao">{{ item.descricao }}</td><td>{{ item.data|data_br }}</td>
+              <td><span class="tag {{ item.tipo }}">{{ 'Receita' if item.tipo == 'receita' else 'Despesa' }}</span></td>
+              <td class="valor {{ item.tipo }}">{{ item.valor|brl }}</td>
+              <td><form class="form-excluir" action="{{ url_for('excluir', item_id=item.id) }}" method="post" onsubmit="return confirm('Excluir este lançamento?')"><button class="excluir" type="submit">×</button></form></td>
+            </tr>
+          {% endfor %}</tbody>
+        </table></div>
+      {% else %}
+        <div class="vazio">Nenhum lançamento ainda. Adicione sua primeira receita ou despesa acima.</div>
+      {% endif %}
+    </section>
+    <p class="aviso">Use dados fictícios enquanto o site não tiver login e proteção de contas.</p>
+  </main>
+  <footer>ContaCerta · Organize seu dinheiro com clareza.</footer>
+  {% if receitas or despesas %}
+  <script>
+    new Chart(document.getElementById('grafico'), {
+      type: 'doughnut',
+      data: { labels: ['Receitas', 'Despesas'], datasets: [{ data: [{{ receitas }}, {{ despesas }}], backgroundColor: ['#16a36a', '#ef6b6b'], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, cutout: '68%' }
+    });
+  </script>
+  {% endif %}
+</body>
+</html>
