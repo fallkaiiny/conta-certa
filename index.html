@@ -1,0 +1,70 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ContaCerta</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>ContaCerta</h1>
+        <p>Controle suas finanças de forma simples.</p>
+    </header>
+
+    <main>
+        <section class="resumo">
+            <h2>Resumo financeiro</h2>
+            <p>Saldo: R$ {{ "%.2f"|format(saldo) }}</p>
+            <p>Entradas: R$ {{ "%.2f"|format(total_entradas) }}</p>
+            <p>Despesas: R$ {{ "%.2f"|format(total_despesas) }}</p>
+        </section>
+
+        <section>
+            <h2>Adicionar movimentação</h2>
+
+            <form action="/adicionar" method="POST">
+                <label>Descrição</label>
+                <input type="text" name="descricao" required>
+
+                <label>Valor (R$)</label>
+                <input type="number" name="valor" step="0.01" min="0.01" required>
+
+                <label>Tipo</label>
+                <select name="tipo" required>
+                    <option value="entrada">Entrada</option>
+                    <option value="despesa">Despesa</option>
+                </select>
+
+                <label>Data</label>
+                <input type="date" name="data" value="{{ hoje }}" required>
+
+                <button type="submit">Adicionar</button>
+            </form>
+        </section>
+
+        <section>
+            <h2>Histórico</h2>
+
+            {% if movimentacoes %}
+                {% for item in movimentacoes %}
+                    <div class="movimentacao">
+                        <p><strong>{{ item.descricao }}</strong></p>
+                        <p>{{ item.data }}</p>
+                        <p>R$ {{ "%.2f"|format(item.valor) }}</p>
+                        <p>{{ item.tipo }}</p>
+
+                        <form action="/excluir/{{ item.id }}" method="POST">
+                            <button type="submit">Excluir</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>Nenhuma movimentação cadastrada.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
+```
